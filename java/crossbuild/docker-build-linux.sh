@@ -12,9 +12,9 @@ fi
 # just in-case this is run outside Docker
 mkdir -p /rocksdb-local-build
 
-rm -rf /rocksdb-local-build/*
-cp -r /rocksdb-host/* /rocksdb-local-build
-cd /rocksdb-local-build
+rm -rf /rocksdb-local-build/{*,.[!.]*,..?*}
+cp -r /rocksdb-host/. /rocksdb-local-build
+pushd /rocksdb-local-build
 
 # Detect and enable scl devtoolset if available
 SCL_DEVTOOLSET=""
@@ -52,5 +52,6 @@ else
   fi
 fi
 
-cp java/target/librocksdbjni-linux*.so java/target/rocksdbjni-*-linux*.jar java/target/rocksdbjni-*-linux*.jar.sha1 /rocksdb-java-target
+cp java/target-native/librocksdbjni-linux*.so /rocksdb-java-target
 
+popd
