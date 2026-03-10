@@ -20,7 +20,15 @@ pushd /rocksdb-local-build
 SCL_DEVTOOLSET=""
 if hash scl 2>/dev/null; then
   # Check for scl devtoolsets in order of preference (newer first)
-  if scl --list | grep -q 'devtoolset-8'; then
+  if scl --list | grep -q 'devtoolset-12'; then
+    SCL_DEVTOOLSET="devtoolset-12"
+  elif scl --list | grep -q 'devtoolset-11'; then
+    SCL_DEVTOOLSET="devtoolset-11"
+  elif scl --list | grep -q 'devtoolset-10'; then
+    SCL_DEVTOOLSET="devtoolset-10"
+  elif scl --list | grep -q 'devtoolset-9'; then
+    SCL_DEVTOOLSET="devtoolset-9"
+  elif scl --list | grep -q 'devtoolset-8'; then
     SCL_DEVTOOLSET="devtoolset-8"
   elif scl --list | grep -q 'devtoolset-7'; then
     SCL_DEVTOOLSET="devtoolset-7"
