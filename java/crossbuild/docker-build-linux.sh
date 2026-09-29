@@ -16,27 +16,40 @@ rm -rf /rocksdb-local-build/*
 cp -r /rocksdb-host/* /rocksdb-local-build
 cd /rocksdb-local-build
 
-# Use scl devtoolset if available
+# Detect and enable scl devtoolset if available
+SCL_DEVTOOLSET=""
 if hash scl 2>/dev/null; then
+  # Check for scl devtoolsets in order of preference (newer first)
   if scl --list | grep -q 'devtoolset-8'; then
-    # CentOS 6+
-    scl enable devtoolset-8 'make clean-not-downloaded'
-    scl enable devtoolset-8 "PORTABLE=1 J=$J make -j$J rocksdbjavastatic"
+    SCL_DEVTOOLSET="devtoolset-8"
   elif scl --list | grep -q 'devtoolset-7'; then
-    # CentOS 6+
-    scl enable devtoolset-7 'make clean-not-downloaded'
-    scl enable devtoolset-7 "PORTABLE=1 J=$J make -j$J rocksdbjavastatic"
+    SCL_DEVTOOLSET="devtoolset-7"
   elif scl --list | grep -q 'devtoolset-2'; then
-    # CentOS 5 or 6
-    scl enable devtoolset-2 'make clean-not-downloaded'
-    scl enable devtoolset-2 "PORTABLE=1 J=$J make -j$J rocksdbjavastatic"
+    SCL_DEVTOOLSET="devtoolset-2"
+  fi
+fi
+
+# Build with scl devtoolset if available, otherwise use system compiler
+if [ -n "$SCL_DEVTOOLSET" ]; then
+  echo "Using scl $SCL_DEVTOOLSET"
+  if [[ " $* " =~ " --linux32 " ]]; then
+    echo "Building with linux32"
+    linux32 scl enable $SCL_DEVTOOLSET "bash -c 'make clean-not-downloaded'"
+    linux32 scl enable $SCL_DEVTOOLSET "bash -c 'PORTABLE=1 J=$J make -j$J rocksdbjavastatic'"
   else
-    echo "Could not find devtoolset"
-    exit 1;
+    scl enable $SCL_DEVTOOLSET "bash -c 'make clean-not-downloaded'"
+    scl enable $SCL_DEVTOOLSET "bash -c 'PORTABLE=1 J=$J make -j$J rocksdbjavastatic'"
   fi
 else
-  make clean-not-downloaded
-  PORTABLE=1 make -j$J rocksdbjavastatic
+  echo "No scl devtoolset found, falling back to system compiler"
+  if [[ " $* " =~ " --linux32 " ]]; then
+    echo "Building with linux32"
+    linux32 make clean-not-downloaded
+    PORTABLE=1 J=$J linux32 make -j$J rocksdbjavastatic
+  else
+    make clean-not-downloaded
+    PORTABLE=1 J=$J make -j$J rocksdbjavastatic
+  fi
 fi
 
 cp java/target/librocksdbjni-linux*.so java/target/rocksdbjni-*-linux*.jar java/target/rocksdbjni-*-linux*.jar.sha1 /rocksdb-java-target
